@@ -1,0 +1,499 @@
+{
+  "entities": {
+    "ProfilePublic": {
+      "title": "ProfilePublic",
+      "description": "Public storefront seller profile without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 24,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "websiteDomain": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "confidenceScore": {
+          "type": "number"
+        },
+        "isVerifiedSeller": {
+          "type": "boolean"
+        },
+        "hasPaidUploadModule": {
+          "type": "boolean"
+        },
+        "isSuspended": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "username",
+        "handle",
+        "websiteDomain",
+        "photoUrl",
+        "bio",
+        "confidenceScore",
+        "isVerifiedSeller",
+        "hasPaidUploadModule",
+        "isSuspended",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private user account credentials and email isolated from public reads.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "passwordHash": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 256
+        },
+        "passwordSalt": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "passwordHash",
+        "passwordSalt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HandleIndex": {
+      "title": "HandleIndex",
+      "description": "Uniqueness index mapping @handle to uid.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 24,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "handle", "createdAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Storefront product, deck, or digital publication.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sellerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sellerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "sellerHandle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 24,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 2000
+        },
+        "category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "priceCents": {
+          "type": "number"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "externalLink": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "downloadFileId": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "downloadFileName": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "downloadFileSizeBytes": {
+          "type": "number"
+        },
+        "decisionTrustScore": {
+          "type": "number"
+        },
+        "decisionCategory": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "decisionApproved": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "flagged", "removed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "sellerUid",
+        "sellerName",
+        "sellerHandle",
+        "title",
+        "description",
+        "category",
+        "priceCents",
+        "imageUrl",
+        "externalLink",
+        "downloadFileId",
+        "downloadFileName",
+        "downloadFileSizeBytes",
+        "decisionTrustScore",
+        "decisionCategory",
+        "decisionApproved",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PrivateMessage": {
+      "title": "PrivateMessage",
+      "description": "Direct private message between two registered accounts.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "senderHandle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 24
+        },
+        "recipientUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipientName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "recipientHandle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 24
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "senderUid",
+        "senderName",
+        "senderHandle",
+        "recipientUid",
+        "recipientName",
+        "recipientHandle",
+        "body",
+        "read",
+        "createdAt"
+      ]
+    },
+    "ModuleOrder": {
+      "title": "ModuleOrder",
+      "description": "Paid 100 MB file upload module activation record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "planName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "amountCents": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["paid"]
+        },
+        "receiptCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "planName",
+        "amountCents",
+        "paymentMethod",
+        "status",
+        "receiptCode",
+        "createdAt"
+      ]
+    },
+    "CartOrder": {
+      "title": "CartOrder",
+      "description": "Store checkout order confirmation.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "buyerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "itemsSummary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1000
+        },
+        "itemCount": {
+          "type": "number"
+        },
+        "totalCents": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "buyerUid",
+        "itemsSummary",
+        "itemCount",
+        "totalCents",
+        "status",
+        "createdAt"
+      ]
+    },
+    "MarketplaceSettings": {
+      "title": "MarketplaceSettings",
+      "description": "Admin-controlled marketplace configuration.",
+      "type": "object",
+      "properties": {
+        "searchTabMode": {
+          "type": "string",
+          "enum": ["two_tabs", "one_tab"]
+        },
+        "storeNotice": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["searchTabMode", "storeNotice", "updatedByUid", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Admin capability record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/profiles_public/{uid}": {
+      "schema": { "$ref": "#/entities/ProfilePublic" },
+      "description": "Public seller profiles without PII."
+    },
+    "/users_private/{uid}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Isolated PII and server-hashed store credentials."
+    },
+    "/handles/{handle}": {
+      "schema": { "$ref": "#/entities/HandleIndex" },
+      "description": "Handle uniqueness index."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Store products, card decks, and downloadable publications."
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/PrivateMessage" },
+      "description": "Private user-to-user messages."
+    },
+    "/module_orders/{uid}": {
+      "schema": { "$ref": "#/entities/ModuleOrder" },
+      "description": "Paid 100 MB file upload module activations."
+    },
+    "/cart_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/CartOrder" },
+      "description": "Confirmed purchase orders."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/MarketplaceSettings" },
+      "description": "Admin-managed marketplace settings including search tab mode."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Administrator user records."
+    }
+  }
+}

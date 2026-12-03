@@ -1,0 +1,6 @@
+{
+  "name": "TudoLouco — Loja & Publicações",
+  "description": "Marketplace de alto valor onde vendedores verificados via Google publicam produtos, baralhos, links e arquivos de até 100 MB com busca dupla, mensagens privadas e moderação administrativa.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

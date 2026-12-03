@@ -1,0 +1,398 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidHandle(handle) {
+      return handle is string && handle.size() >= 3 && handle.size() <= 24 && handle.matches('^[a-z0-9_]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isRootAdminToken() {
+      return isVerifiedUser() && request.auth.token.email == 'chrislot2026@gmail.com';
+    }
+
+    function isAdmin() {
+      return isRootAdminToken() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Blueprints
+    function isValidProfilePublic(data) {
+      return data.keys().hasAll([
+          'uid', 'username', 'handle', 'websiteDomain', 'photoUrl',
+          'bio', 'confidenceScore', 'isVerifiedSeller', 'hasPaidUploadModule',
+          'isSuspended', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'username', 'handle', 'websiteDomain', 'photoUrl',
+          'bio', 'confidenceScore', 'isVerifiedSeller', 'hasPaidUploadModule',
+          'isSuspended', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.username is string && data.username.size() >= 2 && data.username.size() <= 60 &&
+        isValidHandle(data.handle) &&
+        data.websiteDomain is string && data.websiteDomain.size() >= 3 && data.websiteDomain.size() <= 160 &&
+        data.photoUrl is string && data.photoUrl.size() <= 2000 &&
+        data.bio is string && data.bio.size() <= 300 &&
+        data.confidenceScore is number && data.confidenceScore >= 0 && data.confidenceScore <= 100 &&
+        data.isVerifiedSeller is bool &&
+        data.hasPaidUploadModule is bool &&
+        data.isSuspended is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'passwordHash', 'passwordSalt', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'passwordHash', 'passwordSalt', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.passwordHash is string && data.passwordHash.size() >= 32 && data.passwordHash.size() <= 256 &&
+        data.passwordSalt is string && data.passwordSalt.size() >= 16 && data.passwordSalt.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHandleDoc(data) {
+      return data.keys().hasAll(['uid', 'handle', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'handle', 'createdAt']) &&
+        isValidId(data.uid) &&
+        isValidHandle(data.handle) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'id', 'sellerUid', 'sellerName', 'sellerHandle', 'title',
+          'description', 'category', 'priceCents', 'imageUrl', 'externalLink',
+          'downloadFileId', 'downloadFileName', 'downloadFileSizeBytes',
+          'decisionTrustScore', 'decisionCategory', 'decisionApproved',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'sellerUid', 'sellerName', 'sellerHandle', 'title',
+          'description', 'category', 'priceCents', 'imageUrl', 'externalLink',
+          'downloadFileId', 'downloadFileName', 'downloadFileSizeBytes',
+          'decisionTrustScore', 'decisionCategory', 'decisionApproved',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.sellerUid) &&
+        data.sellerName is string && data.sellerName.size() >= 2 && data.sellerName.size() <= 60 &&
+        isValidHandle(data.sellerHandle) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        data.description is string && data.description.size() >= 4 && data.description.size() <= 2000 &&
+        data.category is string && data.category.size() >= 2 && data.category.size() <= 60 &&
+        data.priceCents is number && data.priceCents >= 0 && data.priceCents <= 1000000000 &&
+        data.imageUrl is string && data.imageUrl.size() <= 2000 &&
+        data.externalLink is string && data.externalLink.size() <= 1000 &&
+        data.downloadFileId is string && data.downloadFileId.size() <= 160 &&
+        data.downloadFileName is string && data.downloadFileName.size() <= 240 &&
+        data.downloadFileSizeBytes is number && data.downloadFileSizeBytes >= 0 && data.downloadFileSizeBytes <= 104857600 &&
+        data.decisionTrustScore is number && data.decisionTrustScore >= 0 && data.decisionTrustScore <= 100 &&
+        data.decisionCategory is string && data.decisionCategory.size() <= 60 &&
+        data.decisionApproved is bool &&
+        data.status in ['active', 'flagged', 'removed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll([
+          'id', 'senderUid', 'senderName', 'senderHandle',
+          'recipientUid', 'recipientName', 'recipientHandle',
+          'body', 'read', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'senderUid', 'senderName', 'senderHandle',
+          'recipientUid', 'recipientName', 'recipientHandle',
+          'body', 'read', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.senderUid) &&
+        data.senderName is string && data.senderName.size() >= 2 && data.senderName.size() <= 60 &&
+        isValidHandle(data.senderHandle) &&
+        isValidId(data.recipientUid) &&
+        data.recipientName is string && data.recipientName.size() >= 2 && data.recipientName.size() <= 60 &&
+        isValidHandle(data.recipientHandle) &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 1500 &&
+        data.read is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidModuleOrder(data) {
+      return data.keys().hasAll(['uid', 'planName', 'amountCents', 'paymentMethod', 'status', 'receiptCode', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'planName', 'amountCents', 'paymentMethod', 'status', 'receiptCode', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.planName is string && data.planName.size() >= 2 && data.planName.size() <= 80 &&
+        data.amountCents is number && data.amountCents >= 0 && data.amountCents <= 10000000 &&
+        data.paymentMethod is string && data.paymentMethod.size() >= 2 && data.paymentMethod.size() <= 40 &&
+        data.status == 'paid' &&
+        data.receiptCode is string && data.receiptCode.size() >= 6 && data.receiptCode.size() <= 80 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCartOrder(data) {
+      return data.keys().hasAll(['id', 'buyerUid', 'itemsSummary', 'itemCount', 'totalCents', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'buyerUid', 'itemsSummary', 'itemCount', 'totalCents', 'status', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.buyerUid) &&
+        data.itemsSummary is string && data.itemsSummary.size() >= 2 && data.itemsSummary.size() <= 1000 &&
+        data.itemCount is number && data.itemCount >= 1 && data.itemCount <= 100 &&
+        data.totalCents is number && data.totalCents >= 0 && data.totalCents <= 10000000000 &&
+        data.status == 'confirmed' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMarketplaceSettings(data) {
+      return data.keys().hasAll(['searchTabMode', 'storeNotice', 'updatedByUid', 'updatedAt']) &&
+        data.keys().hasOnly(['searchTabMode', 'storeNotice', 'updatedByUid', 'updatedAt']) &&
+        data.searchTabMode in ['two_tabs', 'one_tab'] &&
+        data.storeNotice is string && data.storeNotice.size() <= 240 &&
+        isValidId(data.updatedByUid) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.createdAt is timestamp;
+    }
+
+    // 1. Public Profiles (No PII)
+    match /profiles_public/{uid} {
+      allow get: if isValidId(uid);
+      allow list: if resource.data.isSuspended == false || isRootAdminToken();
+      allow create: if isOwner(uid) &&
+        isValidId(uid) &&
+        isValidProfilePublic(incoming()) &&
+        incoming().uid == uid &&
+        incoming().hasPaidUploadModule == false &&
+        incoming().isSuspended == false &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(uid) &&
+        isValidProfilePublic(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(uid) &&
+            incoming().isSuspended == existing().isSuspended &&
+            incoming().isVerifiedSeller == existing().isVerifiedSeller &&
+            (
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['username', 'handle', 'websiteDomain', 'photoUrl', 'bio', 'confidenceScore', 'updatedAt']) &&
+                incoming().hasPaidUploadModule == existing().hasPaidUploadModule
+              ) ||
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['hasPaidUploadModule', 'updatedAt']) &&
+                incoming().hasPaidUploadModule == true &&
+                exists(/databases/$(database)/documents/module_orders/$(uid))
+              )
+            )
+          )
+        );
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // 2. Private User PII & Server-Hashed Store Password
+    match /users_private/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isVerifiedUser() && resource.data.uid == request.auth.uid;
+      allow create: if isOwner(uid) &&
+        isValidId(uid) &&
+        isValidUserPrivate(incoming()) &&
+        incoming().uid == uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(uid) &&
+        isValidId(uid) &&
+        isValidUserPrivate(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'passwordHash', 'passwordSalt', 'updatedAt']);
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // 3. Unique Handle Index
+    match /handles/{handle} {
+      allow get: if isValidHandle(handle);
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isValidHandle(handle) &&
+        isValidHandleDoc(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().handle == handle &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidHandle(handle) && (isAdmin() || (isVerifiedUser() && existing().uid == request.auth.uid));
+    }
+
+    // 4. Products & Publications
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if resource.data.status == 'active' || (isSignedIn() && resource.data.sellerUid == request.auth.uid) || isRootAdminToken();
+      allow create: if isVerifiedUser() &&
+        isValidId(productId) &&
+        isValidProduct(incoming()) &&
+        incoming().id == productId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            incoming().sellerUid == request.auth.uid &&
+            incoming().status == 'active' &&
+            exists(/databases/$(database)/documents/profiles_public/$(request.auth.uid)) &&
+            get(/databases/$(database)/documents/profiles_public/$(request.auth.uid)).data.isSuspended == false &&
+            (
+              incoming().downloadFileId == '' ||
+              get(/databases/$(database)/documents/profiles_public/$(request.auth.uid)).data.hasPaidUploadModule == true
+            )
+          )
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(productId) &&
+        isValidProduct(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().sellerUid == existing().sellerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().sellerUid == request.auth.uid &&
+            existing().status != 'removed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'category', 'priceCents', 'imageUrl',
+              'externalLink', 'downloadFileId', 'downloadFileName',
+              'downloadFileSizeBytes', 'decisionTrustScore', 'decisionCategory',
+              'decisionApproved', 'status', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(productId) && (isAdmin() || (isVerifiedUser() && existing().sellerUid == request.auth.uid));
+    }
+
+    // 5. Private Messages
+    match /messages/{messageId} {
+      allow get: if isValidId(messageId) && isVerifiedUser() && (
+        existing().senderUid == request.auth.uid ||
+        existing().recipientUid == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        resource.data.senderUid == request.auth.uid ||
+        resource.data.recipientUid == request.auth.uid
+      );
+      allow create: if isVerifiedUser() &&
+        isValidId(messageId) &&
+        isValidMessage(incoming()) &&
+        incoming().id == messageId &&
+        incoming().senderUid == request.auth.uid &&
+        incoming().read == false &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/profiles_public/$(incoming().recipientUid));
+      allow update: if isVerifiedUser() &&
+        isValidId(messageId) &&
+        isValidMessage(incoming()) &&
+        existing().recipientUid == request.auth.uid &&
+        incoming().senderUid == existing().senderUid &&
+        incoming().recipientUid == existing().recipientUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+
+    // 6. Paid 100 MB Upload Module Orders
+    match /module_orders/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isVerifiedUser() && resource.data.uid == request.auth.uid;
+      allow create: if isValidId(uid) &&
+        isValidModuleOrder(incoming()) &&
+        incoming().uid == uid &&
+        incoming().createdAt == request.time &&
+        (isAdmin() || isOwner(uid));
+      allow update: if isValidId(uid) &&
+        isAdmin() &&
+        isValidModuleOrder(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // 7. Store Cart Orders
+    match /cart_orders/{orderId} {
+      allow get: if isValidId(orderId) && (isAdmin() || (isVerifiedUser() && existing().buyerUid == request.auth.uid));
+      allow list: if isVerifiedUser() && resource.data.buyerUid == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        isValidCartOrder(incoming()) &&
+        incoming().id == orderId &&
+        incoming().buyerUid == request.auth.uid &&
+        incoming().status == 'confirmed' &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(orderId) &&
+        isAdmin() &&
+        isValidCartOrder(incoming()) &&
+        incoming().buyerUid == existing().buyerUid &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // 8. Admin-Managed Marketplace Settings
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'marketplace';
+      allow list: if false;
+      allow create, update: if isValidId(settingId) &&
+        settingId == 'marketplace' &&
+        isAdmin() &&
+        isValidMarketplaceSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // 9. Admins Registry
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if false;
+      allow create, update, delete: if isValidId(uid) && isAdmin();
+    }
+  }
+}
